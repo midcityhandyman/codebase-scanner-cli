@@ -26,6 +26,7 @@ class FileInfo:
     lines: int = 0
     binary: bool = False
     text: str | None = None  # None for binary files and files over the size cap
+    unreadable: bool = False  # stat worked but the content could not be read
 
 
 def count_lines(text: str) -> int:
@@ -54,8 +55,11 @@ def walk(root: Path, max_file_bytes: int = DEFAULT_MAX_FILE_BYTES) -> list[FileI
                 try:
                     raw = full.read_bytes()
                 except OSError:
-                    raw = b""
-                if b"\0" in raw[:8192]:
+                    info.unreadable = True
+                    raw = None
+                if raw is None:
+                    pass
+                elif b"\0" in raw[:8192]:
                     info.binary = True
                 else:
                     # utf-8-sig drops a leading byte order mark, which would
