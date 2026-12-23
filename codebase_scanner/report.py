@@ -50,7 +50,10 @@ def build_report(root, top_n: int = 10, max_file_bytes: int = DEFAULT_MAX_FILE_B
             "lines": sum(f.lines for f in files),
             "bytes": sum(f.size for f in files),
             "binary_files": sum(1 for f in files if f.binary),
-            "oversize_files_not_read": sum(1 for f in files if not f.binary and f.text is None),
+            "oversize_files_not_read": sum(
+                1 for f in files if not f.binary and not f.unreadable and f.text is None
+            ),
+            "unreadable_files": sum(1 for f in files if f.unreadable),
         },
         "structure": structure_summary(files),
         "languages": language_mix(files),
@@ -97,6 +100,8 @@ def to_markdown(report: dict, max_rows: int = 25) -> str:
         "## Structure",
         "",
     ]
+    if totals["unreadable_files"]:
+        out.insert(out.index("## Structure") - 1, f"- Unreadable files: {totals['unreadable_files']}")
     out += _table(
         ["Top level entry", "Files", "Lines", "Bytes"],
         [[e["name"], e["files"], e["lines"], e["bytes"]] for e in structure["top_level"]],
